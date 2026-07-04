@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+build/
+dist/
+.cache/
+public/build/
+.output/
+
+# Shopify CLI / app
+.shopify/
+*.local
+.env
+.env.*
+!.env.example
+
+# Secrets — Pinterest conversion token, Meta tokens, etc. NEVER commit these.
+*.pem
+secrets/
+*.secret
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+logs/
+
+# Test / coverage
+coverage/
+.vitest/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Node / tooling caches
+.npm/
+.eslintcache
+*.tsbuildinfo
