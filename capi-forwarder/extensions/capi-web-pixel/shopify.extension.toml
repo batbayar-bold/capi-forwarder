@@ -1,0 +1,16 @@
+name = "capi-web-pixel"
+type = "web_pixel_extension"
+uid = "bffc7384-35b2-67f0-6e0c-3bef72bbd3cf7a2e4a81"
+
+runtime_context = "strict"
+
+[settings]
+type = "object"
+
+[settings.fields.accountID]
+name = "Account ID"
+description = "Account ID"
+type = "single_line_text_field"
+validations =  [
+  { name = "min", value = "1" }
+]
