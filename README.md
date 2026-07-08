@@ -32,7 +32,7 @@ Pinterest Conversions API   POST /v5/ad_accounts/{id}/events
 ## Status
 
 - [x] Day 1 — concept + dev store
-- [ ] Day 2 — app scaffold + web pixel (`page_viewed` log)
+- [x] Day 2 — app scaffold + web pixel (`page_viewed` log)
 - [ ] Day 3 — `checkout_completed` payload extraction
 - [ ] Day 4 — `normalizeAndHash()` / `buildUserData()` + unit test
 - [ ] Day 5 — Pinterest payload builder + test event
