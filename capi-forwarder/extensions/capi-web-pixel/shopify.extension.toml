@@ -14,3 +14,11 @@ type = "single_line_text_field"
 validations =  [
   { name = "min", value = "1" }
 ]
+
+[settings.fields.collectEndpointUrl]
+name = "Collect endpoint URL"
+description = "Full URL of the app's /api/collect route (the current dev tunnel or production app host)."
+type = "single_line_text_field"
+validations =  [
+  { name = "min", value = "1" }
+]

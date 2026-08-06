@@ -9,7 +9,7 @@
  * Usage: npm run send-test-event
  * Requires PINTEREST_AD_ACCOUNT_ID, PINTEREST_ACCESS_TOKEN in .env (see .env.example).
  */
-import {buildPinterestEvent, buildUserData} from "../app/lib/capi";
+import {buildPinterestEvent, buildUserData, sendPinterestEvent} from "../app/lib/capi";
 
 const adAccountId = process.env.PINTEREST_AD_ACCOUNT_ID;
 const accessToken = process.env.PINTEREST_ACCESS_TOKEN;
@@ -36,22 +36,16 @@ const body = buildPinterestEvent({
   },
 });
 
-const response = await fetch(
-  `https://api.pinterest.com/v5/ad_accounts/${adAccountId}/events?test=true`,
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(body),
-  },
-);
+const {ok, status, result} = await sendPinterestEvent({
+  adAccountId,
+  accessToken,
+  body,
+  test: true,
+});
 
-const result = await response.json();
-console.log(`Status: ${response.status}`);
+console.log(`Status: ${status}`);
 console.log(JSON.stringify(result, null, 2));
 
-if (!response.ok) {
+if (!ok) {
   process.exitCode = 1;
 }

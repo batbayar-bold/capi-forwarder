@@ -17,3 +17,10 @@ export type {
   BuildPinterestEventInput,
   PinterestEventsRequestBody,
 } from "./pinterestEvent";
+export {sendPinterestEvent} from "./pinterestClient";
+export type {
+  SendPinterestEventOptions,
+  SendPinterestEventResult,
+  PinterestEventsResponse,
+  PinterestEventResult,
+} from "./pinterestClient";

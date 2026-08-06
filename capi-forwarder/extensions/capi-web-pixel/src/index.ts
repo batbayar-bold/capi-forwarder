@@ -1,18 +1,22 @@
 import {register} from "@shopify/web-pixels-extension";
 
 /**
- * capi-web-pixel — Days 2–3
+ * capi-web-pixel — Days 2–6
  *
  * Runs in Shopify's STRICT sandbox: no DOM, no document.cookie, no direct
  * access to the app backend. Its only job is to subscribe to customer events
- * and (later) forward them over the network to our collect endpoint.
+ * and forward them over the network to our collect endpoint.
  *
  *  Day 2: prove the pixel loads by logging `page_viewed`.
  *  Day 3: subscribe to `checkout_completed` (the purchase signal) and pull out
  *         the fields the Conversions API needs — order id, email, total,
  *         currency, line items.
+ *  Day 6: fetch() the extracted payload to `settings.collectEndpointUrl`
+ *         (the app's `/api/collect` route). The pixel never talks to
+ *         Pinterest directly — hashing and the actual CAPI call happen
+ *         server-side.
  */
-register(({analytics}) => {
+register(({analytics, settings}) => {
   // --- Day 2: liveness check -------------------------------------------------
   analytics.subscribe("page_viewed", (event) => {
     console.log("[capi-web-pixel] page_viewed", {
@@ -56,5 +60,15 @@ register(({analytics}) => {
     };
 
     console.log("[capi-web-pixel] checkout_completed (extracted)", extracted);
+
+    // --- Day 6: forward to our collect endpoint --------------------------
+    // Fire-and-forget: the pixel doesn't need (or get) a meaningful response.
+    fetch(settings.collectEndpointUrl, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(extracted),
+    }).catch((error) => {
+      console.error("[capi-web-pixel] failed to forward checkout_completed", error);
+    });
   });
 });

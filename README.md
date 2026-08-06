@@ -35,6 +35,6 @@ Pinterest Conversions API   POST /v5/ad_accounts/{id}/events
 - [x] Day 2 — app scaffold + web pixel (`page_viewed` log)
 - [x] Day 3 — `checkout_completed` payload extraction (⚠️ email null until protected-data access approved)
 - [x] Day 4 — `normalizeAndHash()` / `buildUserData()` + unit test (16 tests green)
-- [ ] Day 5 — Pinterest payload builder + test event
-- [ ] Day 6 — wire end-to-end
+- [x] Day 5 — Pinterest payload builder + test event (real test event verified in Events Manager)
+- [~] Day 6 — wire end-to-end (pixel → `/api/collect` → Pinterest wired; 23 tests green; pending live-order verification)
 - [ ] Day 7 — harden + publish
