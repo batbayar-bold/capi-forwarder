@@ -1,4 +1,4 @@
-import type {ActionFunctionArgs} from "react-router";
+import type {ActionFunctionArgs, LoaderFunctionArgs} from "react-router";
 import {buildPinterestEvent, buildUserData, sendPinterestEvent} from "../lib/capi";
 
 /**
@@ -23,11 +23,19 @@ interface CollectRequestBody {
   lineItems?: Array<{product_id?: string | number | null}>;
 }
 
-export async function action({request}: ActionFunctionArgs) {
+/**
+ * Non-mutation methods (GET/HEAD/OPTIONS) route to the loader in React Router.
+ * The browser's CORS preflight is an OPTIONS request, so it must be answered
+ * here — the `action` only runs for POST.
+ */
+export async function loader({request}: LoaderFunctionArgs) {
   if (request.method === "OPTIONS") {
     return new Response(null, {status: 204, headers: CORS_HEADERS});
   }
+  return new Response("Method Not Allowed", {status: 405, headers: CORS_HEADERS});
+}
 
+export async function action({request}: ActionFunctionArgs) {
   if (request.method !== "POST") {
     return new Response("Method Not Allowed", {status: 405, headers: CORS_HEADERS});
   }
@@ -63,13 +71,29 @@ export async function action({request}: ActionFunctionArgs) {
   }
 
   // Server-side per the locked decision — the sandboxed pixel cannot see these.
-  const clientIpAddress = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  // Behind a CDN/tunnel the real client IP can arrive in any of these headers;
+  // check the common ones in priority order.
+  const clientIpAddress =
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("true-client-ip") ??
+    request.headers.get("x-real-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    undefined;
   const clientUserAgent = request.headers.get("user-agent") ?? undefined;
 
   const userData = buildUserData({
     email: payload.email,
     clientIpAddress,
     clientUserAgent,
+  });
+
+  // Diagnostic: which identity signals did we actually capture? Pinterest needs
+  // at least `em` OR (`client_ip_address` + `client_user_agent`).
+  console.log("[api.collect] identity", {
+    eventId: orderId,
+    hasEmail: Boolean(userData.em),
+    hasIp: Boolean(userData.client_ip_address),
+    hasUa: Boolean(userData.client_user_agent),
   });
 
   const contentIds = payload.lineItems
