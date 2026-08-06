@@ -34,6 +34,9 @@ export async function action({request}: ActionFunctionArgs) {
 
   const adAccountId = process.env.PINTEREST_AD_ACCOUNT_ID;
   const accessToken = process.env.PINTEREST_ACCESS_TOKEN;
+  // When set, send with `?test=true` so events land in Pinterest's Test Events
+  // panel instead of counting as real conversions — used for verification.
+  const testMode = /^(1|true|yes)$/i.test(process.env.PINTEREST_TEST_MODE ?? "");
   if (!adAccountId || !accessToken) {
     console.error(
       "[api.collect] Missing PINTEREST_AD_ACCOUNT_ID/PINTEREST_ACCESS_TOKEN",
@@ -87,10 +90,17 @@ export async function action({request}: ActionFunctionArgs) {
     },
   });
 
-  const {ok, status, result} = await sendPinterestEvent({adAccountId, accessToken, body});
+  const {ok, status, result} = await sendPinterestEvent({
+    adAccountId,
+    accessToken,
+    body,
+    test: testMode,
+  });
 
   if (!ok) {
     console.error("[api.collect] Pinterest rejected event", result);
+  } else if (testMode) {
+    console.log("[api.collect] sent TEST event", {eventId: orderId});
   }
 
   return Response.json(result, {status: ok ? 200 : status, headers: CORS_HEADERS});
