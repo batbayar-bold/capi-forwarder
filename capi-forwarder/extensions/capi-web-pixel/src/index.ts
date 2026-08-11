@@ -1,7 +1,7 @@
 import {register} from "@shopify/web-pixels-extension";
 
 /**
- * capi-web-pixel — Days 2–6
+ * capi-web-pixel — Days 2–7
  *
  * Runs in Shopify's STRICT sandbox: no DOM, no document.cookie, no direct
  * access to the app backend. Its only job is to subscribe to customer events
@@ -15,8 +15,17 @@ import {register} from "@shopify/web-pixels-extension";
  *         (the app's `/api/collect` route). The pixel never talks to
  *         Pinterest directly — hashing and the actual CAPI call happen
  *         server-side.
+ *  Day 7: gate the forward on the shopper's marketing-consent signal.
  */
-register(({analytics, settings}) => {
+register(({analytics, settings, init, customerPrivacy}) => {
+  // Track consent for the visit. `marketingAllowed` already folds in the
+  // region + merchant settings + the shopper's choice: in consent-required
+  // regions it's false until they accept; elsewhere it defaults to true.
+  let consent = init.customerPrivacy;
+  customerPrivacy.subscribe("visitorConsentCollected", (event) => {
+    consent = event.customerPrivacy;
+  });
+
   // --- Day 2: liveness check -------------------------------------------------
   analytics.subscribe("page_viewed", (event) => {
     console.log("[capi-web-pixel] page_viewed", {
@@ -60,6 +69,18 @@ register(({analytics, settings}) => {
     };
 
     console.log("[capi-web-pixel] checkout_completed (extracted)", extracted);
+
+    // --- Day 7: respect consent -----------------------------------------
+    // Don't forward conversion data if the shopper hasn't allowed marketing
+    // use. We only skip on an explicit opt-out (marketingAllowed === false);
+    // an absent privacy object is treated as allowed to avoid silently
+    // dropping events where consent isn't required.
+    if (consent?.marketingAllowed === false) {
+      console.log(
+        "[capi-web-pixel] marketing consent not granted — not forwarding",
+      );
+      return;
+    }
 
     // --- Day 6: forward to our collect endpoint --------------------------
     // Fire-and-forget: the pixel doesn't need (or get) a meaningful response.

@@ -84,4 +84,81 @@ describe("sendPinterestEvent", () => {
     expect(result.status).toBe(400);
     expect(result.result).toEqual({code: 1, message: "bad request"});
   });
+
+  it("does NOT retry a 4xx (it won't succeed on retry)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({code: 953}), {status: 422}),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendPinterestEvent({
+      adAccountId: "123",
+      accessToken: "secret-token",
+      body,
+      retryDelayMs: 0,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe(422);
+  });
+
+  it("retries a 5xx and succeeds on a later attempt", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("upstream", {status: 503}))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({num_events_processed: 1}), {status: 200}),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendPinterestEvent({
+      adAccountId: "123",
+      accessToken: "secret-token",
+      body,
+      retryDelayMs: 0,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.ok).toBe(true);
+    expect(result.status).toBe(200);
+  });
+
+  it("retries a network error and succeeds", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({num_events_processed: 1}), {status: 200}),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendPinterestEvent({
+      adAccountId: "123",
+      accessToken: "secret-token",
+      body,
+      retryDelayMs: 0,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.ok).toBe(true);
+  });
+
+  it("gives up after maxRetries and surfaces the failure without throwing", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({code: 2}), {status: 500}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendPinterestEvent({
+      adAccountId: "123",
+      accessToken: "secret-token",
+      body,
+      maxRetries: 2,
+      retryDelayMs: 0,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(3); // 1 initial + 2 retries
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe(500);
+  });
 });
